@@ -106,6 +106,112 @@
     </div>
   </div>
 
+  <div class="game-result-modal" id="gameResultModal" aria-hidden="true">
+    <div class="game-result-card">
+      <span class="result-icon" aria-hidden="true">♚</span>
+      <h2 id="gameResultTitle">Checkmate</h2>
+      <p id="gameResultMessage"></p>
+      <div class="game-result-actions">
+        <button id="resultHomeButton" type="button" class="result-home-button">Home</button>
+        <button id="resultResetButton" type="button" class="result-reset-button">New game</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-modal" id="menuModal" aria-hidden="true">
+    <button class="menu-backdrop" id="menuBackdrop" type="button" aria-label="Close menu"></button>
+    <aside class="menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+      <header class="menu-header">
+        <div>
+          <span class="menu-eyebrow">CHESS</span>
+          <h2 id="menuTitle">Game Menu</h2>
+        </div>
+        <button id="menuCloseButton" class="menu-close" type="button" aria-label="Close menu">×</button>
+      </header>
+
+      <div class="menu-game-info">
+        <span class="menu-game-icon" aria-hidden="true">♞</span>
+        <div>
+          <strong id="menuModeName">Friend match</strong>
+          <span id="menuTurnName">White to move</span>
+        </div>
+      </div>
+
+      <nav class="menu-actions" aria-label="Game actions">
+        <button id="continueButton" type="button">
+          <span class="menu-action-icon" aria-hidden="true">▶</span>
+          <span><strong>Continue game</strong><small>Return to the board</small></span>
+        </button>
+        <button id="drawerResetButton" type="button">
+          <span class="menu-action-icon" aria-hidden="true">↻</span>
+          <span><strong>New game</strong><small>Restart from the beginning</small></span>
+        </button>
+        <button id="drawerHomeButton" type="button">
+          <span class="menu-action-icon" aria-hidden="true">⌂</span>
+          <span><strong>Back to home</strong><small>Choose another play mode</small></span>
+        </button>
+        <button id="rulesButton" type="button" aria-expanded="false">
+          <span class="menu-action-icon" aria-hidden="true">i</span>
+          <span><strong>How to play</strong><small>Basic chess rules</small></span>
+        </button>
+      </nav>
+
+      <div class="rules-panel" id="rulesPanel" hidden>
+        <strong>Quick rules</strong>
+        <p>Select a piece, then choose a highlighted square. Protect your king, use checkmate to win, and stalemate ends in a draw.</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="settings-modal" id="settingsModal" aria-hidden="true">
+    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-header">
+        <h2 id="settingsTitle">Settings</h2>
+        <button id="settingsCloseButton" class="settings-close" type="button" aria-label="Close settings">×</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Board theme</strong>
+          <span>Choose board colors</span>
+        </div>
+        <div class="theme-options" id="themeOptions" role="radiogroup" aria-label="Board theme">
+          <button type="button" class="theme-choice classic" data-theme="classic" aria-label="Classic green theme"></button>
+          <button type="button" class="theme-choice walnut" data-theme="walnut" aria-label="Walnut theme"></button>
+          <button type="button" class="theme-choice ocean" data-theme="ocean" aria-label="Ocean theme"></button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Board size</strong>
+          <span id="boardSizeValue">280 px</span>
+        </div>
+        <input id="boardSizeInput" class="board-size-input" type="range" min="240" max="560" step="20" value="280" aria-label="Board size">
+      </div>
+
+      <label class="setting-row setting-toggle">
+        <div>
+          <strong>Move hints</strong>
+          <span>Show legal move dots</span>
+        </div>
+        <input id="moveHintsInput" type="checkbox" checked>
+        <span class="toggle-track" aria-hidden="true"></span>
+      </label>
+
+      <label class="setting-row setting-toggle">
+        <div>
+          <strong>Move sounds</strong>
+          <span>Play a sound after moves</span>
+        </div>
+        <input id="moveSoundsInput" type="checkbox" checked>
+        <span class="toggle-track" aria-hidden="true"></span>
+      </label>
+
+      <button id="settingsDoneButton" class="settings-done" type="button">Done</button>
+    </div>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>

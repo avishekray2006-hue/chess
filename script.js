@@ -8,6 +8,11 @@ const promotionModal = document.getElementById("promotionModal");
 const promotionOptions = document.getElementById("promotionOptions");
 const homePanel = document.getElementById("homePanel");
 const gamePanel = document.getElementById("gamePanel");
+const gameResultModal = document.getElementById("gameResultModal");
+const gameResultTitle = document.getElementById("gameResultTitle");
+const gameResultMessage = document.getElementById("gameResultMessage");
+const settingsModal = document.getElementById("settingsModal");
+const menuModal = document.getElementById("menuModal");
 
 const glyphs = {
   w: { king: "♔", queen: "♕", rook: "♖", bishop: "♗", knight: "♘", pawn: "♙" },
@@ -27,6 +32,16 @@ let pendingPromotion = null;
 let gameOver = false;
 let gameMode = "friend";
 let computerMoveTimeout = null;
+let settings = {
+  theme: "classic",
+  boardSize: 280,
+  moveHints: true,
+  moveSounds: true
+};
+
+try {
+  settings = { ...settings, ...JSON.parse(localStorage.getItem("chessSettings") || "{}") };
+} catch (_) {}
 
 function makeInitialBoard() {
   const result = Array.from({ length: 8 }, () => Array(8).fill(null));
@@ -56,6 +71,9 @@ function resetGame() {
   document.getElementById("blackName").textContent = gameMode === "computer" ? "Computer" : "Player 2";
   promotionModal.classList.remove("open");
   promotionModal.setAttribute("aria-hidden", "true");
+  gameResultModal.classList.remove("open");
+  gameResultModal.setAttribute("aria-hidden", "true");
+  closeSettings();
   updateStatus();
   render();
 }
@@ -74,6 +92,10 @@ function returnHome() {
   gamePanel.classList.add("is-hidden");
   promotionModal.classList.remove("open");
   promotionModal.setAttribute("aria-hidden", "true");
+  gameResultModal.classList.remove("open");
+  gameResultModal.setAttribute("aria-hidden", "true");
+  closeMenu();
+  closeSettings();
 }
 
 function inside(r, c) {
@@ -224,6 +246,7 @@ function hasAnyLegalMove(color) {
 
 function render() {
   boardElement.innerHTML = "";
+  const checkedKing = ["w", "b"].map(color => isInCheck(color) ? findKing(color) : null).find(Boolean);
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
       const square = document.createElement("button");
@@ -235,9 +258,10 @@ function render() {
 
       if (selected?.r === r && selected?.c === c) square.classList.add("selected");
       if (lastMove && ((lastMove.from.r === r && lastMove.from.c === c) || (lastMove.to.r === r && lastMove.to.c === c))) square.classList.add("last-move");
+      if (checkedKing?.r === r && checkedKing?.c === c) square.classList.add("king-in-check");
 
       const move = legalMoves.find(m => m.r === r && m.c === c);
-      if (move) square.classList.add(board[r][c] ? "capture" : "legal");
+      if (move && settings.moveHints) square.classList.add(board[r][c] ? "capture" : "legal");
 
       const piece = board[r][c];
       if (piece) {
@@ -350,6 +374,7 @@ function showPromotion(color) {
 
 function finishMove() {
   turn = turn === "w" ? "b" : "w";
+  playMoveSound();
   updateStatus();
   render();
   if (gameMode === "computer" && turn === "b" && !gameOver) {
@@ -394,8 +419,12 @@ function updateStatus() {
   if (!hasMoves) {
     gameOver = true;
     statusElement.textContent = inCheck ? `${player} is checkmate` : "Draw by stalemate";
+    showGameResult(inCheck ? "Checkmate" : "Stalemate",
+      inCheck ? `${player} has no legal move left.` : "No legal moves remain and the king is not in check.");
   } else {
     statusElement.textContent = inCheck ? `${player} is in check` : `${player} to move`;
+    gameResultModal.classList.remove("open");
+    gameResultModal.setAttribute("aria-hidden", "true");
   }
 
   whiteStatus.textContent = turn === "w" && !gameOver ? (inCheck ? "In check" : "Your turn") : "Waiting";
@@ -404,6 +433,83 @@ function updateStatus() {
     whiteStatus.textContent = "Game over";
     blackStatus.textContent = "Game over";
   }
+}
+
+function showGameResult(title, message) {
+  gameResultTitle.textContent = title;
+  gameResultMessage.textContent = message;
+  gameResultModal.classList.add("open");
+  gameResultModal.setAttribute("aria-hidden", "false");
+}
+
+function openSettings() {
+  document.getElementById("boardSizeInput").value = settings.boardSize;
+  document.getElementById("boardSizeValue").textContent = `${settings.boardSize} px`;
+  document.getElementById("moveHintsInput").checked = settings.moveHints;
+  document.getElementById("moveSoundsInput").checked = settings.moveSounds;
+  document.querySelectorAll("[data-theme]").forEach(button => {
+    button.classList.toggle("active", button.dataset.theme === settings.theme);
+  });
+  settingsModal.classList.add("open");
+  settingsModal.setAttribute("aria-hidden", "false");
+}
+
+function closeSettings() {
+  settingsModal.classList.remove("open");
+  settingsModal.setAttribute("aria-hidden", "true");
+}
+
+function openMenu() {
+  closeSettings();
+  document.getElementById("menuModeName").textContent =
+    gameMode === "computer" ? "Computer match" : "Friend match";
+  document.getElementById("menuTurnName").textContent =
+    gameOver ? "Game over" : (turn === "w" ? "White to move" : "Black to move");
+  document.getElementById("rulesPanel").hidden = true;
+  document.getElementById("rulesButton").setAttribute("aria-expanded", "false");
+  menuModal.classList.add("open");
+  menuModal.setAttribute("aria-hidden", "false");
+}
+
+function closeMenu() {
+  menuModal.classList.remove("open");
+  menuModal.setAttribute("aria-hidden", "true");
+}
+
+function applyTheme(theme) {
+  settings.theme = theme;
+  document.body.dataset.theme = theme;
+  document.querySelectorAll("[data-theme]").forEach(button => {
+    button.classList.toggle("active", button.dataset.theme === theme);
+  });
+}
+
+function applyBoardSize() {
+  const mobileLimit = window.innerWidth - 45;
+  const size = window.innerWidth <= 620 ? Math.min(settings.boardSize, mobileLimit) : settings.boardSize;
+  document.documentElement.style.setProperty("--board-size", `${Math.max(240, size)}px`);
+}
+
+function saveSettings() {
+  localStorage.setItem("chessSettings", JSON.stringify(settings));
+}
+
+function playMoveSound() {
+  if (!settings.moveSounds) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const context = new AudioContext();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.frequency.value = 520;
+    oscillator.type = "sine";
+    gain.gain.setValueAtTime(0.035, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.07);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.07);
+  } catch (_) {}
 }
 
 function renderCaptured() {
@@ -418,11 +524,64 @@ function renderCaptured() {
 }
 
 document.getElementById("resetButton").addEventListener("click", resetGame);
-document.getElementById("settingsButton").addEventListener("click", resetGame);
-document.getElementById("menuButton").addEventListener("click", returnHome);
+document.getElementById("menuButton").addEventListener("click", openMenu);
 document.getElementById("homeButton").addEventListener("click", returnHome);
+document.getElementById("resultResetButton").addEventListener("click", resetGame);
+document.getElementById("resultHomeButton").addEventListener("click", returnHome);
+document.getElementById("settingsButton").addEventListener("click", openSettings);
+document.getElementById("settingsCloseButton").addEventListener("click", closeSettings);
+document.getElementById("settingsDoneButton").addEventListener("click", closeSettings);
+document.getElementById("menuCloseButton").addEventListener("click", closeMenu);
+document.getElementById("menuBackdrop").addEventListener("click", closeMenu);
+document.getElementById("continueButton").addEventListener("click", closeMenu);
+document.getElementById("drawerResetButton").addEventListener("click", () => {
+  closeMenu();
+  resetGame();
+});
+document.getElementById("drawerHomeButton").addEventListener("click", () => {
+  closeMenu();
+  returnHome();
+});
+document.getElementById("rulesButton").addEventListener("click", event => {
+  const panel = document.getElementById("rulesPanel");
+  panel.hidden = !panel.hidden;
+  event.currentTarget.setAttribute("aria-expanded", String(!panel.hidden));
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeMenu();
+    closeSettings();
+  }
+});
+settingsModal.addEventListener("click", event => {
+  if (event.target === settingsModal) closeSettings();
+});
+document.getElementById("themeOptions").addEventListener("click", event => {
+  const choice = event.target.closest("[data-theme]");
+  if (!choice) return;
+  applyTheme(choice.dataset.theme);
+  saveSettings();
+});
+document.getElementById("boardSizeInput").addEventListener("input", event => {
+  settings.boardSize = Number(event.target.value);
+  document.getElementById("boardSizeValue").textContent = `${settings.boardSize} px`;
+  applyBoardSize();
+  saveSettings();
+});
+document.getElementById("moveHintsInput").addEventListener("change", event => {
+  settings.moveHints = event.target.checked;
+  saveSettings();
+  render();
+});
+document.getElementById("moveSoundsInput").addEventListener("change", event => {
+  settings.moveSounds = event.target.checked;
+  saveSettings();
+});
 document.querySelectorAll("[data-mode]").forEach(button => {
   button.addEventListener("click", () => startGame(button.dataset.mode));
 });
 
+applyTheme(settings.theme);
+applyBoardSize();
+window.addEventListener("resize", applyBoardSize);
 resetGame();
